@@ -48,6 +48,26 @@ resetprop sys.surfaceflinger.idle_reduce_framerate_enable no
 resetprop ro.surface_flinger.enable_frame_rate_override false
 resetprop ro.surface_flinger.use_content_detection_for_refresh_rate false
 
+# Xiaomi / POCO / Redmi (MIUI / HyperOS) PRIORITY_MIUI_REFRESH_RATE 60Hz lock bypass
+if [ -n "$(getprop ro.miui.ui.version.name)" ] || \
+   getprop ro.product.brand | grep -qiE 'xiaomi|poco|redmi' || \
+   getprop ro.product.manufacturer | grep -qiE 'xiaomi|poco|redmi'; then
+    resetprop ro.vendor.fps.switch.default false
+    resetprop ro.vendor.fps.switch.thermal false
+    resetprop ro.vendor.dfps.enable false
+    resetprop ro.vendor.smart_dfps.enable false
+    resetprop ro.vendor.display.touch.idle.enable false
+    resetprop -n persist.sys.smartpower.display.enable false
+    resetprop -n persist.sys.smartpower.display_camera_fps_enable false
+    resetprop -n persist.vendor.disable_idle_fps true
+    resetprop -n persist.vendor.dfps.level 0
+    resetprop -n persist.vendor.power.dfps.level 0
+    resetprop vendor.display.enable_dpps_dynamic_fps 0
+    resetprop vendor.display.enable_optimal_refresh_rate 0
+    resetprop vendor.display.enable_allow_idle_fallback 0
+    resetprop vendor.display.enable_idle_content_fps_hint 0
+fi
+
 # ------------------------------------------------------------------------------
 # 4. Touch Responsiveness
 # ------------------------------------------------------------------------------

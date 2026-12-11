@@ -24,7 +24,8 @@ revert_display_settings() {
     # System settings
     for key in \
         min_refresh_rate peak_refresh_rate user_refresh_rate \
-        miui_refresh_rate oplus_customize_screen_refresh_rate \
+        miui_refresh_rate is_smart_fps thermal_limit_refresh_rate \
+        oplus_customize_screen_refresh_rate \
         refresh_rate_mode unisoc.display_refreshrate all_refresh_rate \
         ScreenRefreshRateController_resultFps default_app_refresh_rate \
         other_apps_refresh_rate tran_other_app_refresh_rate \
@@ -45,7 +46,7 @@ revert_display_settings() {
 
     # Secure settings
     for key in \
-        min_refresh_rate peak_refresh_rate miui_refresh_rate
+        min_refresh_rate peak_refresh_rate user_refresh_rate miui_refresh_rate
     do
         settings delete secure "$key" 2>/dev/null
     done

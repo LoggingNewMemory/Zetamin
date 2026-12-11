@@ -397,13 +397,20 @@ void apply_display_settings(long max_rate) {
     snprintf(cmd, sizeof(cmd), "settings put system peak_refresh_rate %ld 2>/dev/null", max_rate); system(cmd);
     snprintf(cmd, sizeof(cmd), "settings put system user_refresh_rate %ld 2>/dev/null", max_rate); system(cmd);
     
-    // Xiaomi/POCO/Redmi specific fix
+    // Xiaomi/POCO/Redmi (MIUI / HyperOS) specific fix
     char is_xiaomi[64];
     get_cmd_output_str("getprop ro.product.brand | grep -i -E 'xiaomi|poco|redmi'", is_xiaomi, sizeof(is_xiaomi));
     if (is_xiaomi[0] == '\0') get_cmd_output_str("getprop ro.product.manufacturer | grep -i -E 'xiaomi|poco|redmi'", is_xiaomi, sizeof(is_xiaomi));
+    if (is_xiaomi[0] == '\0') get_cmd_output_str("getprop ro.miui.ui.version.name", is_xiaomi, sizeof(is_xiaomi));
     if (is_xiaomi[0] != '\0') {
         snprintf(cmd, sizeof(cmd), "settings put secure miui_refresh_rate %ld 2>/dev/null", max_rate); system(cmd);
         snprintf(cmd, sizeof(cmd), "settings put system miui_refresh_rate %ld 2>/dev/null", max_rate); system(cmd);
+        snprintf(cmd, sizeof(cmd), "settings put secure user_refresh_rate %ld 2>/dev/null", max_rate); system(cmd);
+        snprintf(cmd, sizeof(cmd), "settings put secure peak_refresh_rate %ld 2>/dev/null", max_rate); system(cmd);
+        snprintf(cmd, sizeof(cmd), "settings put secure min_refresh_rate %ld 2>/dev/null", max_rate); system(cmd);
+        system("settings put system is_smart_fps 0 2>/dev/null");
+        system("settings put system thermal_limit_refresh_rate 0 2>/dev/null");
+        resetprop_int("ro.vendor.display.idle_default_fps", max_rate);
     }
     
     // OPlus/OnePlus/Realme specific fix to bypass Game Space
@@ -471,6 +478,7 @@ int main() {
         apply_display_settings(max_rate);
         resetprop_int("ro.surface_flinger.game_default_frame_rate_override", max_rate);
         resetprop("ro.surface_flinger.enable_frame_rate_override", "false");
+        resetprop("ro.surface_flinger.use_content_detection_for_refresh_rate", "false");
     }
 
     main_flux();
