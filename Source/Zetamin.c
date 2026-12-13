@@ -114,7 +114,7 @@ long get_real_fps() {
 // ==============================================================================
 
 void surfaceflinger_autoset(long ft, long thresh) {
-    resetprop_int("debug.sf.set_idle_timer_ms", thresh);
+    resetprop_int("debug.sf.set_idle_timer_ms", 0);
     resetprop_int("debug.sf.phase_offset_threshold_for_next_vsync_ns", (ft / 6) + (thresh * 4800));
     resetprop_int("debug.sf.hwc.min.duration", 0);
     resetprop_int("debug.sf.layer_caching_active_layer_timeout_ms", 3000);
@@ -389,13 +389,71 @@ void apply_hardware_render_tweaks(long max_rate) {
 // 3. Android Display Framework & Vendor Refresh Rate Bypasses
 // ==============================================================================
 
+void set_user_preferred_display_mode() {
+    FILE *fp = popen("dumpsys display 2>/dev/null | grep -m1 'DisplayDeviceInfo{'", "r");
+    if (!fp) return;
+
+    char line[16384];
+    if (!fgets(line, sizeof(line), fp)) {
+        pclose(fp);
+        return;
+    }
+    pclose(fp);
+
+    // Extract active display width x height preceding ", modeId"
+    long cur_w = 0, cur_h = 0;
+    char *mode_pos = strstr(line, ", modeId");
+    if (mode_pos && mode_pos > line) {
+        char *p = mode_pos - 1;
+        while (p > line && *p != ',') p--;
+        if (*p == ',') p++;
+        sscanf(p, " %ld x %ld", &cur_w, &cur_h);
+    }
+    if (cur_w <= 0 || cur_h <= 0) return;
+
+    // Find highest fps matching active resolution in supportedModes
+    char pat[64];
+    snprintf(pat, sizeof(pat), "width=%ld, height=%ld, fps=", cur_w, cur_h);
+    size_t pat_len = strlen(pat);
+
+    double best_fps = 0.0;
+    char best_fps_str[32] = "";
+    char *cur = line;
+    while ((cur = strstr(cur, pat)) != NULL) {
+        cur += pat_len;
+        char fps_buf[32];
+        size_t i = 0;
+        while (i < sizeof(fps_buf) - 1 && ((cur[i] >= '0' && cur[i] <= '9') || cur[i] == '.')) {
+            fps_buf[i] = cur[i];
+            i++;
+        }
+        fps_buf[i] = '\0';
+        double val = atof(fps_buf);
+        if (val > best_fps) {
+            best_fps = val;
+            snprintf(best_fps_str, sizeof(best_fps_str), "%s", fps_buf);
+        }
+    }
+
+    if (best_fps > 60.0 && best_fps_str[0] != '\0') {
+        char cmd[256];
+        snprintf(cmd, sizeof(cmd),
+                 "cmd display set-user-preferred-display-mode %ld %ld %s 0 2>/dev/null",
+                 cur_w, cur_h, best_fps_str);
+        system(cmd);
+    }
+}
+
 void apply_display_settings(long max_rate) {
     if (max_rate <= 60) return;
 
     char cmd[256];
-    snprintf(cmd, sizeof(cmd), "settings put system min_refresh_rate %ld 2>/dev/null", max_rate); system(cmd);
-    snprintf(cmd, sizeof(cmd), "settings put system peak_refresh_rate %ld 2>/dev/null", max_rate); system(cmd);
+    // Toggle min_refresh_rate so DisplayModeDirector's SettingsObserver fires onChange()
+    system("settings put system min_refresh_rate 0 2>/dev/null");
+    snprintf(cmd, sizeof(cmd), "settings put system min_refresh_rate %ld.0 2>/dev/null", max_rate); system(cmd);
+    snprintf(cmd, sizeof(cmd), "settings put system peak_refresh_rate %ld.0 2>/dev/null", max_rate); system(cmd);
     snprintf(cmd, sizeof(cmd), "settings put system user_refresh_rate %ld 2>/dev/null", max_rate); system(cmd);
+    set_user_preferred_display_mode();
     
     // Xiaomi/POCO/Redmi (MIUI / HyperOS) specific fix
     char is_xiaomi[64];
@@ -411,6 +469,10 @@ void apply_display_settings(long max_rate) {
         system("settings put system is_smart_fps 0 2>/dev/null");
         system("settings put system thermal_limit_refresh_rate 0 2>/dev/null");
         resetprop_int("ro.vendor.display.idle_default_fps", max_rate);
+        // Set post-boot since qti_display_boot overwrites these after post-fs-data
+        resetprop("vendor.display.enable_allow_idle_fallback", "0");
+        resetprop("vendor.display.enable_idle_content_fps_hint", "0");
+        resetprop("vendor.display.enable_optimal_refresh_rate", "0");
     }
     
     // OPlus/OnePlus/Realme specific fix to bypass Game Space

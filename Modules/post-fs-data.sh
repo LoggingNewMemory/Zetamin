@@ -26,8 +26,9 @@ resetprop debug.sf.enable_adpf_cpu_hint true
 resetprop ro.sf.disable_triple_buffer 0
 resetprop ro.surface_flinger.use_context_priority true
 resetprop ro.surface_flinger.support_kernel_idle_timer false
-resetprop ro.surface_flinger.set_touch_timer_ms 180
-resetprop ro.surface_flinger.set_idle_timer_ms 180
+resetprop ro.surface_flinger.set_touch_timer_ms 0
+resetprop ro.surface_flinger.set_idle_timer_ms 0
+resetprop ro.surface_flinger.set_display_power_timer_ms 0
 
 # ------------------------------------------------------------------------------
 # 2. SurfaceFlinger Shader Cache & HWUI Composition Tweaks
@@ -63,9 +64,6 @@ if [ -n "$(getprop ro.miui.ui.version.name)" ] || \
     resetprop -n persist.vendor.dfps.level 0
     resetprop -n persist.vendor.power.dfps.level 0
     resetprop vendor.display.enable_dpps_dynamic_fps 0
-    resetprop vendor.display.enable_optimal_refresh_rate 0
-    resetprop vendor.display.enable_allow_idle_fallback 0
-    resetprop vendor.display.enable_idle_content_fps_hint 0
 fi
 
 # ------------------------------------------------------------------------------

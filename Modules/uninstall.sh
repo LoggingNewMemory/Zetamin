@@ -50,6 +50,10 @@ revert_display_settings() {
     do
         settings delete secure "$key" 2>/dev/null
     done
+
+    # Clear user-preferred display mode
+    cmd display clear-user-preferred-display-mode 0 2>/dev/null
+    cmd display clear-user-preferred-display-mode 2>/dev/null
 }
 
 # ------------------------------------------------------------------------------

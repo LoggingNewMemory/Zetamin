@@ -51,12 +51,27 @@ echo "[+] System Properties (Refresh Rate / FPS)" >> $OUTPUT
 getprop | grep -iE "refresh|fps|frame_rate|display" >> $OUTPUT
 echo "" >> $OUTPUT
 
-echo "[+] SurfaceFlinger Status" >> $OUTPUT
-dumpsys SurfaceFlinger | grep -iE "peak-refresh-rate|refresh-rate" | head -n 20 >> $OUTPUT
+echo "[+] SurfaceFlinger Status & Scheduler" >> $OUTPUT
+dumpsys SurfaceFlinger | grep -iE "peak-refresh-rate|refresh-rate|activeMode|renderRate|frameRateOverride|RefreshRateSelector|LayerHistory|desired|policy|category|vote|globallauncher|miui\.home" | head -n 80 >> $OUTPUT
 echo "" >> $OUTPUT
 
 echo "[+] Display Modes & Limits" >> $OUTPUT
-dumpsys display | grep -iE "mMinRefreshRate|mMaxRefreshRate|mDefaultPeakRefreshRate|supportedModes|mOverrideDisplayInfo" | head -n 15 >> $OUTPUT
+dumpsys display | grep -iE "supportedModes|mOverrideDisplayInfo|mDefaultPeakRefreshRate" | head -n 10 >> $OUTPUT
+echo "" >> $OUTPUT
+
+echo "[+] DisplayModeDirector Votes & Specs" >> $OUTPUT
+dumpsys display | grep -iE "DisplayModeDirector|DesiredDisplayModeSpecs|PRIORITY_|mMinRefreshRate|mMaxRefreshRate|mVotesByDisplay|MiuiRefreshRate|RefreshRateMode|powerkeeper" | head -n 100 >> $OUTPUT
+echo "" >> $OUTPUT
+
+echo "[+] Window Refresh Rate & Launcher Info" >> $OUTPUT
+dumpsys window windows 2>/dev/null | grep -iE "mCurrentFocus|mFocusedApp|preferredRefreshRate|preferredDisplayModeId|globallauncher|miui\.home" | head -n 40 >> $OUTPUT
+for pkg in com.mi.android.globallauncher com.miui.home; do
+    ver=$(dumpsys package "$pkg" 2>/dev/null | grep -iE "versionName|versionCode" | head -n 2)
+    if [ -n "$ver" ]; then
+        echo "Package: $pkg" >> $OUTPUT
+        echo "$ver" >> $OUTPUT
+    fi
+done
 echo "" >> $OUTPUT
 
 echo "[+] Real FPS Detection Test" >> $OUTPUT
